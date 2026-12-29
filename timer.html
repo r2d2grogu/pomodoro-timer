@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ポモドーロタイマー</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f4f6f9;
+      transition: background-color 0.5s;
+    }
+    .container {
+      text-align: center;
+      background: #fff;
+      padding: 40px 60px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    }
+    #mode {
+      font-size: 24px;
+      font-weight: bold;
+      color: #e74c3c;
+      margin-bottom: 10px;
+    }
+    #timer {
+      font-size: 72px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #333;
+      margin: 10px 0 30px;
+      font-variant-numeric: tabular-nums;
+    }
+    button {
+      font-size: 18px;
+      padding: 12px 28px;
+      margin: 0 8px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.2s;
+    }
+    button:hover {
+      opacity: 0.85;
+    }
+    #startBtn {
+      background-color: #2ecc71;
+    }
+    #resetBtn {
+      background-color: #95a5a6;
+    }
+    .break-mode #mode {
+      color: #3498db;
+    }
+    .break-mode body, body.break-mode {
+      background-color: #eaf4fc;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div id="mode">勉強タイム</div>
+    <div id="timer">25:00</div>
+    <div>
+      <button id="startBtn">スタート</button>
+      <button id="resetBtn">リセット</button>
+    </div>
+  </div>
+
+  <script>
+    const STUDY_TIME = 25 * 60; // 25分
+    const BREAK_TIME = 5 * 60;  // 5分
+
+    let isStudy = true;
+    let timeLeft = STUDY_TIME;
+    let timerId = null;
+
+    const modeEl = document.getElementById("mode");
+    const timerEl = document.getElementById("timer");
+    const startBtn = document.getElementById("startBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function updateDisplay() {
+      const minutes = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+      const seconds = String(timeLeft % 60).padStart(2, "0");
+      timerEl.textContent = `${minutes}:${seconds}`;
+      modeEl.textContent = isStudy ? "勉強タイム" : "休憩タイム";
+      document.body.classList.toggle("break-mode", !isStudy);
+    }
+
+    function playBeep() {
+      // 切り替え時に「ピッ」と音を鳴らす（外部ファイル不要）
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = isStudy ? 880 : 660;
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    }
+
+    function tick() {
+      timeLeft--;
+      if (timeLeft < 0) {
+        isStudy = !isStudy;
+        timeLeft = isStudy ? STUDY_TIME : BREAK_TIME;
+        playBeep();
+      }
+      updateDisplay();
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (timerId === null) {
+        timerId = setInterval(tick, 1000);
+        startBtn.textContent = "一時停止";
+        startBtn.style.backgroundColor = "#f39c12";
+      } else {
+        clearInterval(timerId);
+        timerId = null;
+        startBtn.textContent = "スタート";
+        startBtn.style.backgroundColor = "#2ecc71";
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      clearInterval(timerId);
+      timerId = null;
+      isStudy = true;
+      timeLeft = STUDY_TIME;
+      startBtn.textContent = "スタート";
+      startBtn.style.backgroundColor = "#2ecc71";
+      updateDisplay();
+    });
+
+    updateDisplay();
+  </script>
+
+</body>
+</html>
